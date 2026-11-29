@@ -61,3 +61,12 @@ compare_bundled_resources "$APP/Contents/Resources/Bundled" "$RESTORED_APP/Conte
     shasum -a 256 "$(basename "$ARCHIVE")" > "$(basename "$ARCHIVE").sha256"
 )
 printf 'Packaged and verified: %s\n' "$ARCHIVE"
+
+# Reuse the verified ZIP contents for the drag-to-install disk image.
+IMAGE_SOURCE="$VERIFY_DIR/image"
+mkdir "$IMAGE_SOURCE"
+mv "$RESTORED_APP" "$IMAGE_SOURCE/"
+ln -s /Applications "$IMAGE_SOURCE/Applications"
+DMG="${ARCHIVE%.zip}.dmg"
+hdiutil create -ov -fs HFS+ -format UDZO -volname LightX2V -srcfolder "$IMAGE_SOURCE" "$DMG"
+hdiutil verify "$DMG"

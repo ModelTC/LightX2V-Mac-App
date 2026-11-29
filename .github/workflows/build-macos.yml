@@ -56,7 +56,7 @@ jobs:
 
       - name: Publish download summary
         env:
-          DOWNLOAD_URL: https://github.com/${{ github.repository }}/releases/download/latest/LightX2V-APP-macOS-arm64.zip
+          DOWNLOAD_URL: https://github.com/${{ github.repository }}/releases/download/latest/LightX2V-APP-macOS-arm64.dmg
         run: |
           {
             printf '## LightX2V · Apple Silicon\n\n'

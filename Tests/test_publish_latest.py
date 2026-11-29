@@ -28,7 +28,7 @@ class FakeGitHub:
                           21: {"id": 21, "name": "unrelated-test-report"}}
         self.ref = {"object": {"sha": "old"}} if existing else None
         self.fail_upload = False
-        self.fail_promotion = False
+        self.fail_promotion = None
         self.bad_digest = False
         self.upload_count = 0
 
@@ -48,7 +48,7 @@ class FakeGitHub:
             asset_id = int(route.split("/")[-1])
             if method == "DELETE": del self.assets[asset_id]; return None
             if method == "PATCH":
-                if asset_id == 9 and payload.get("name") == publisher.ASSET_NAME and self.fail_promotion:
+                if asset_id >= 9 and payload.get("name") == self.fail_promotion:
                     raise RuntimeError("Promotion failed")
                 self.assets[asset_id].update(payload)
                 return copy.deepcopy(self.assets[asset_id])
@@ -66,9 +66,9 @@ class FakeGitHub:
     def upload(self, release_id, name, data):
         self.upload_count += 1
         if self.fail_upload: raise RuntimeError("Upload failed")
-        self.assets[9] = {"id": 9, "name": name, "state": "uploaded", "size": len(data),
+        self.assets[8 + self.upload_count] = {"id": 8 + self.upload_count, "name": name, "state": "uploaded", "size": len(data),
                           "digest": "sha256:" + ("invalid" if self.bad_digest else hashlib.sha256(data).hexdigest())}
-        return copy.deepcopy(self.assets[9])
+        return copy.deepcopy(self.assets[8 + self.upload_count])
 
 
 class LatestReleaseTests(unittest.TestCase):
@@ -76,6 +76,7 @@ class LatestReleaseTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.archive = Path(self.temp.name) / publisher.ASSET_NAME
         self.archive.write_bytes(b"verified zip from package.sh")
+        self.archive.with_suffix(".dmg").write_bytes(b"verified dmg")
         self.client = FakeGitHub()
 
     def tearDown(self):
@@ -86,7 +87,7 @@ class LatestReleaseTests(unittest.TestCase):
 
     def test_success_keeps_one_app_and_preserves_unrelated_assets(self):
         self.assertTrue(self.publish())
-        self.assertEqual({a["name"] for a in self.client.assets.values()}, {publisher.ASSET_NAME, "unrelated.txt"})
+        self.assertEqual({a["name"] for a in self.client.assets.values()}, {publisher.ASSET_NAME, publisher.DMG_NAME, "unrelated.txt"})
         self.assertEqual(set(self.client.artifacts), {21})
         self.assertEqual(self.client.ref["object"]["sha"], "new-commit")
         self.assertIn("SHA-256", self.client.release["body"])
@@ -112,8 +113,17 @@ class LatestReleaseTests(unittest.TestCase):
         self.assertIn(20, self.client.artifacts)
 
     def test_failed_promotion_restores_old_download_name(self):
-        self.client.fail_promotion = True
+        self.client.fail_promotion = publisher.ASSET_NAME
         with self.assertRaises(RuntimeError): self.publish()
+        self.assertEqual(self.client.assets[8]["name"], publisher.ASSET_NAME)
+        self.assertEqual(self.client.ref["object"]["sha"], "old")
+
+    def test_failed_dmg_promotion_restores_both_downloads(self):
+        self.client.assets[6] = {"id": 6, "name": publisher.DMG_NAME}
+        self.client.fail_promotion = publisher.DMG_NAME
+        with self.assertRaises(RuntimeError):
+            self.publish()
+        self.assertEqual(self.client.assets[6]["name"], publisher.DMG_NAME)
         self.assertEqual(self.client.assets[8]["name"], publisher.ASSET_NAME)
         self.assertEqual(self.client.ref["object"]["sha"], "old")
 
@@ -140,9 +150,10 @@ class StableReleaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             archive = Path(directory) / publisher.ASSET_NAME
             archive.write_bytes(b"verified stable zip")
+            archive.with_suffix(".dmg").write_bytes(b"verified dmg")
             client = FakeGitHub(tag="stable")
             publisher.publish(client, archive, "stable-commit", 1, "stable-run", "1", tag="stable")
-            self.assertEqual({a["name"] for a in client.assets.values()}, {publisher.ASSET_NAME, "unrelated.txt"})
+            self.assertEqual({a["name"] for a in client.assets.values()}, {publisher.ASSET_NAME, publisher.DMG_NAME, "unrelated.txt"})
             self.assertEqual(set(client.artifacts), {20, 21})
             self.assertEqual(client.release["make_latest"], "false")
             self.assertEqual(client.ref["object"]["sha"], "stable-commit")
@@ -152,7 +163,8 @@ class StableReleaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             archive = Path(directory) / publisher.ASSET_NAME
             archive.write_bytes(b"stable zip")
-            client = FakeGitHub(tag="stable"); client.fail_promotion = True
+            archive.with_suffix(".dmg").write_bytes(b"verified dmg")
+            client = FakeGitHub(tag="stable"); client.fail_promotion = publisher.ASSET_NAME
             with self.assertRaises(RuntimeError):
                 publisher.publish(client, archive, "stable-commit", 1, "stable-run", "1", tag="stable")
             self.assertEqual(client.assets[8]["name"], publisher.ASSET_NAME)

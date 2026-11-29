@@ -13,6 +13,7 @@ import urllib.parse
 import urllib.request
 
 ASSET_NAME = "LightX2V-APP-macOS-arm64.zip"
+DMG_NAME = ASSET_NAME.removesuffix(".zip") + ".dmg"
 PREFIX = "LightX2V-APP-macOS-arm64-"
 DISPLAY_TIMEZONE = timezone(timedelta(hours=8))
 DATE_FORMAT = "%Y-%m-%d %H:%M"
@@ -48,7 +49,7 @@ class GitHub:
 
     def upload(self, release_id, name, data):
         path = f"releases/{release_id}/assets?" + urllib.parse.urlencode({"name": name})
-        return self._request("POST", "uploads.github.com", path, data, "application/zip")
+        return self._request("POST", "uploads.github.com", path, data, "application/x-apple-diskimage" if name.endswith(".dmg") else "application/zip")
 
 
 def list_all(client, path, key=None):
@@ -66,8 +67,6 @@ def publish(client, archive, sha, run_number, run_id, attempt, tag="latest"):
     if tag not in {"latest", "stable"}:
         raise ValueError("Unknown release channel")
     title = "Latest build" if tag == "latest" else "Stable"
-    blob = archive.read_bytes()
-    digest = hashlib.sha256(blob).hexdigest()
     release = client.api("GET", f"releases/tags/{tag}", missing_ok=True)
     old = None
     if release:
@@ -84,21 +83,33 @@ def publish(client, archive, sha, run_number, run_id, attempt, tag="latest"):
             "name": f"LightX2V · {title}", "body": "Preparing the first build."})
 
     # Stage and verify the new upload before changing the working download.
-    staged = client.upload(release["id"], f"{PREFIX}{run_id}-{attempt}.zip", blob)
-    if (staged.get("state") != "uploaded" or staged.get("size") != len(blob)
-            or staged.get("digest") != "sha256:" + digest):
-        raise RuntimeError("Uploaded asset verification failed; previous download retained")
+    staged = []
+    for path in (archive, archive.with_suffix(".dmg")):
+        blob = path.read_bytes()
+        digest = hashlib.sha256(blob).hexdigest()
+        upload = client.upload(release["id"], f"{PREFIX}{run_id}-{attempt}{path.suffix}", blob)
+        if (upload.get("state") != "uploaded" or upload.get("size") != len(blob)
+                or upload.get("digest") != "sha256:" + digest):
+            raise RuntimeError("Uploaded asset verification failed; previous downloads retained")
+        staged.append((path, upload))
 
-    old_path = f"releases/assets/{old['id']}" if old else None
-    if old:
-        client.api("PATCH", old_path, {"name": f"{PREFIX}backup-{old['id']}.zip"})
+    backups = []
+    promoted = []
     try:
-        client.api("PATCH", f"releases/assets/{staged['id']}", {
-            "name": ASSET_NAME, "label": f"lightx2v-run:{run_number}; commit:{sha}"})
+        for path, upload in staged:
+            previous = next((a for a in release.get("assets", []) if a["name"] == path.name), None)
+            if previous:
+                route = f"releases/assets/{previous['id']}"
+                client.api("PATCH", route, {"name": f"{PREFIX}backup-{previous['id']}{path.suffix}"})
+                backups.append((route, path.name))
+            route = f"releases/assets/{upload['id']}"
+            client.api("PATCH", route, {"name": path.name, "label": f"lightx2v-run:{run_number}; commit:{sha}"})
+            promoted.append((route, upload["name"]))
     except Exception:
-        # Keep the old asset recoverable if promotion fails, rather than deleting it first.
-        if old:
-            client.api("PATCH", old_path, {"name": ASSET_NAME})
+        for route, name in reversed(promoted):
+            client.api("PATCH", route, {"name": name})
+        for route, name in backups:
+            client.api("PATCH", route, {"name": name})
         raise
 
     ref = client.api("GET", f"git/ref/tags/{tag}", missing_ok=True)
@@ -110,12 +121,12 @@ def publish(client, archive, sha, run_number, run_id, attempt, tag="latest"):
     retention = ("Updated after every successful build; only one Latest APP is kept."
                  if tag == "latest" else "Updated only by manual promotion; only one Stable APP is kept.")
     notes = (
-        f"[Download {tag.title()} APP]({url}/releases/download/{tag}/{ASSET_NAME})\n\n"
+        f"[Download {tag.title()} APP]({url}/releases/download/{tag}/{DMG_NAME})\n\n"
         f"{retention} Downloads do not expire automatically.\n\n"
         f"- Commit: `{sha}`\n- [Publication workflow]({url}/actions/runs/{run_id})\n"
         "- Apple Silicon / macOS 14+\n- Ad-hoc signed; not notarized\n"
         f"{PACKAGE_REQUIREMENTS}\n\n"
-        f"SHA-256:\n```text\n{digest}  {ASSET_NAME}\n```\n")
+        f"SHA-256:\n```text\n{digest}  {DMG_NAME}\n```\n")
     client.api("PATCH", f"releases/{release['id']}", {
         "name": f"LightX2V · {title}", "target_commitish": sha,
         "body": notes, "draft": False, "prerelease": False, "make_latest": "true" if tag == "latest" else "false"})
@@ -123,14 +134,14 @@ def publish(client, archive, sha, run_number, run_id, attempt, tag="latest"):
     # Only retire APP assets managed by this workflow, after successful publication.
     assets = list_all(client, f"releases/{release['id']}/assets")
     for asset in assets:
-        if asset["id"] != staged["id"] and asset["name"].startswith(PREFIX) and asset["name"].endswith(".zip"):
+        if asset["name"].startswith(PREFIX) and asset["name"].endswith((".zip", ".dmg")):
             client.api("DELETE", f"releases/assets/{asset['id']}")
     # Migrate away from the former 30-day Actions packages; retain logs and unrelated artifacts.
     artifacts = list_all(client, "actions/artifacts", "artifacts") if tag == "latest" else []
     for artifact in artifacts:
         if re.fullmatch(r"LightX2V-APP-macOS-arm64(?:-[0-9a-f]{7,40})?\.zip", artifact["name"]):
             client.api("DELETE", f"actions/artifacts/{artifact['id']}")
-    print(f"Published {url}/releases/download/{tag}/{ASSET_NAME}\nSHA-256: {digest}")
+    print(f"Published {url}/releases/download/{tag}/{DMG_NAME}\nSHA-256: {digest}")
     return True
 
 
@@ -171,7 +182,7 @@ def record_download_commit(client, tag, sha):
         date = datetime.now(DISPLAY_TIMEZONE).strftime(DATE_FORMAT)
     pattern = download_row_pattern(tag)
     link = f"[`{sha[:7]}`](https://github.com/{client.repository}/commit/{sha})"
-    updated, count = pattern.subn(lambda match: match[1] + link + match[3] + date + match[5], content)
+    updated, count = pattern.subn(lambda match: match[1].replace(ASSET_NAME, DMG_NAME) + link + match[3] + date + match[5], content)
     if count != 1:
         raise RuntimeError("Download channel row missing from README")
     if updated != content:

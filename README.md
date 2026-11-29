@@ -11,7 +11,7 @@ A native macOS app for local image generation with [Qwen-Image-2.1-Turbo](https:
 
 The app bundles LightX2V source and llama.cpp. Model weights and a compatible Python environment are prepared separately in the app.
 
-Each channel keeps one app package. Updating Stable replaces its previous package; ordinary builds only update Latest.
+Open the DMG and drag LightX2V into Applications. The ZIP is used for in-app updates. Updating Stable replaces its previous package; ordinary builds only update Latest.
 
 [Promote Latest to Stable](https://github.com/ModelTC/LightX2V-Mac-App/actions/workflows/promote-stable.yml)
 

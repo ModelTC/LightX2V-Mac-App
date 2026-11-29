@@ -29,4 +29,4 @@ jobs:
         run: python3 scripts/promote_stable.py
       - name: Publish download summary
         run: |
-          printf '[Download Stable APP](https://github.com/%s/releases/download/stable/LightX2V-APP-macOS-arm64.zip)\n\nOnly one Stable package is kept. Latest is unchanged.\n' "$GITHUB_REPOSITORY" >> "$GITHUB_STEP_SUMMARY"
+          printf '[Download Stable APP](https://github.com/%s/releases/download/stable/LightX2V-APP-macOS-arm64.dmg)\n\nOnly one Stable package is kept. Latest is unchanged.\n' "$GITHUB_REPOSITORY" >> "$GITHUB_STEP_SUMMARY"
