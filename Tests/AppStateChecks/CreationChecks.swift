@@ -132,6 +132,7 @@ func creationChecks() async throws {
     try check(fourth.creationID == first.creationID && fourth.request.inputImages.isEmpty && store.selectedCreation.count == 5,
               "normal generation after reference remains text-only in the same conversation")
     store.newGeneration()
+    store.setPromptEnhancementEnabled(false)
     let fifth = try await submit("Explicitly new creation")
     try check(fifth.creationID != first.creationID && store.recentCreations.count == 2 && store.selectedCreation.count == 1,
               "only explicit New Creation starts a separate conversation")

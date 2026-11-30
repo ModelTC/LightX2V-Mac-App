@@ -455,7 +455,7 @@ struct GenerationTurnView: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
                     Text("LightX2V").font(.system(size: 12, weight: .semibold))
-                    Text(QwenImage21Turbo.title).font(.system(size: 10)).foregroundStyle(Palette.muted)
+                    Text(job.request.modelName).font(.system(size: 10)).foregroundStyle(Palette.muted)
                 }
                 HStack(spacing: 6) {
                     if job.status == .completed {
@@ -463,7 +463,7 @@ struct GenerationTurnView: View {
                         Text("·").foregroundStyle(Palette.muted)
                     }
                     if job.status == .running {
-                        TimelineView(.periodic(from: .now, by: 1)) { context in
+                        TimelineView(.periodic(from: job.createdAt, by: 1)) { context in
                             Text(L10n.render(store.elapsed(job, now: context.date))).monospacedDigit()
                         }
                     } else {

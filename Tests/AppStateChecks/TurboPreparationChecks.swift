@@ -102,7 +102,6 @@ func turboPreparationChecks() async throws {
               "missing locator leaves all model paths empty even with existing folders nearby")
     var selection = AppSettings.defaults; selection.workingDirectory = layout.root.path
     try await disconnected.applyGeneralSettings(selection)
-    disconnected.selectModel(.qwenImage21Turbo)
     try check(disconnected.modelDirectory == custom.path && disconnected.t2iDirectory == store.t2iDirectory && disconnected.i2iDirectory == store.i2iDirectory,
               "explicit workspace reconnection restores all saved model paths")
     let retained = try Data(contentsOf: layout.state)

@@ -445,3 +445,4 @@
 "Includes configured external folders." = "Inclui pastas externas configuradas.";
 
 "Install missing dependencies" = "Instalar dependências ausentes";
+"INT8 requires macOS 26.4 or later." = "INT8 requer o macOS 26.4 ou posterior.";

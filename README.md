@@ -26,7 +26,7 @@ Open the DMG and drag LightX2V into Applications. The ZIP is used for in-app upd
 
 ## Build from source
 
-Install Apple's Command Line Tools, then run:
+Use an Apple toolchain with SwiftUI support. If the standalone Command Line Tools report that the SwiftUIMacros plugin is missing, select a matching full Xcode installation with `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` in your build shell. Then run:
 
 ```bash
 git clone https://github.com/ModelTC/LightX2V-Mac-App.git

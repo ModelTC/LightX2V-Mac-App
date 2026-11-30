@@ -40,7 +40,7 @@ struct PromptEnhancementMessageView: View {
                             Text(L10n.render(store.enhancementElapsed(job))).monospacedDigit()
                             if job.request.resolution != nil, let ratio = reply.whRatio, !ratio.isEmpty { Text("· \(ratio)") }
                         } else if reply.status.isActive {
-                            TimelineView(.periodic(from: .now, by: 1)) { context in
+                            TimelineView(.periodic(from: job.createdAt, by: 1)) { context in
                                 Text(L10n.render(store.enhancementElapsed(job, now: context.date))).monospacedDigit()
                             }
                         } else {

@@ -2,6 +2,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import shlex
 import signal
 import subprocess
 import sys
@@ -156,9 +157,11 @@ class EnhancementPipelineTests(unittest.TestCase):
         self.config = self.root / 'config.json'
         self.config.write_text(json.dumps(dict(infer_steps=8, sigmas=sigmas, do_time_shift=False, sample_guide_scale=1.0, attn_type='torch_sdpa_mps', enable_cfg=False)))
         self.runtime = self.root / 'bin'; self.runtime.mkdir()
+        script = self.runtime / 'enhancer.py'
+        script.write_text(ENHANCER)
         for name in ['llama-completion', 'llama-mtmd-cli']:
             binary = self.runtime / name
-            binary.write_text('#!' + sys.executable + '\n' + ENHANCER)
+            binary.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} {shlex.quote(str(script))} "$@"\n')
             binary.chmod(0o755)
         self.set_scenario('normal')
         files = {}

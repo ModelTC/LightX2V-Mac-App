@@ -113,6 +113,9 @@ private struct ModelVariantPicker: View {
             }
             .padding(4)
             .background(Palette.selection, in: Capsule())
+            if !GenerationModel.qwenImage21TurboInt8.isSupported {
+                Text(L10n.text(GenerationModel.int8Requirement)).font(.caption)
+            }
         }
         .padding(16).frame(width: 302)
         .foregroundStyle(Palette.ink).background(Palette.surface)
@@ -142,6 +145,7 @@ private struct ModelVariantButton: View {
         .buttonStyle(HoverButtonStyle(radius: 16))
         .focusable().focusEffectDisabled().focused($focused)
         .onKeyPress(.space) { action(); return .handled }
+        .disabled(!model.isSupported)
         .help(model.title)
         .accessibilityLabel(model.title)
         .accessibilityAddTraits(selected ? [.isSelected] : [])

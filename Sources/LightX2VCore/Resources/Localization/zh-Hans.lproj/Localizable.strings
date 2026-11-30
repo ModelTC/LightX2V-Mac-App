@@ -445,3 +445,4 @@
 "Includes configured external folders." = "包含已配置的外部文件夹。";
 
 "Install missing dependencies" = "补装缺失依赖";
+"INT8 requires macOS 26.4 or later." = "INT8 需要 macOS 26.4 或更高版本。";

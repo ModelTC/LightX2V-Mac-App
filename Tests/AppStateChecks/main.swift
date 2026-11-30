@@ -152,9 +152,11 @@ struct AppStateChecks {
         try check(store.inputImages.isEmpty && store.prompt.isEmpty && !fm.fileExists(atPath: firstDraft), "new creation removes only draft files")
         store.reuse(generation)
         try check(store.inputImages == saved && store.prompt == request.prompt && store.width == 1376, "reuse restores reference images, prompt and dimensions")
-        let automatic = try InferenceRequest(settings: settings, prompt: "auto", width: nil, height: nil, seed: 43,
+        var automatic = try InferenceRequest(settings: settings, prompt: "auto", width: nil, height: nil, seed: 43,
                                                output: request.output, inputImages: saved, resolution: 2048)
+        automatic.modelName = QwenImage21TurboInt8.title
         store.reuse(Generation(request: automatic))
+        try check(store.selectedModel == .qwenImage21TurboInt8, "retry restores the original INT8 variant")
         try check(store.generationSize.aspectRatio == nil && store.generationSize.resolution == .twoK && store.width == nil && store.height == nil && store.inputImages == saved,
                   "reuse restores automatic 2K with reference images and no fixed dimensions")
         store.newGeneration()
@@ -184,8 +186,8 @@ struct AppStateChecks {
         try check(exitCompleted && !fm.fileExists(atPath: exitDraft) && fm.fileExists(atPath: saved[0].path), "termination cleans draft and preserves history")
         let reopened = AppStore()
         try check(reopened.selectedModel == nil && reopened.inputImages.isEmpty && reopened.generations[0].request.inputImages == saved, "relaunch keeps references in history and starts with empty draft/model")
-        try check(reopened.generationSize.automaticResolution == 1024 && reopened.width == nil && reopened.height == nil,
-                  "relaunch defaults to automatic 1K regardless of history")
+        try check(reopened.width == request.width && reopened.height == request.height,
+                  "relaunch restores the active creation’s saved dimensions")
         try check(reopened.generations[0].status == .interrupted, "relaunch recovers interrupted image task")
         // A launch failure must not discard the user's prompt or attached files.
         let source = root.appendingPathComponent("fake-source/lightx2v")

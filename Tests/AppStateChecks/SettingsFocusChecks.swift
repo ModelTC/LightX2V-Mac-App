@@ -31,9 +31,6 @@ func generalSettingsFocusChecks() async throws {
     func fields(_ view: NSView) -> [NSTextField] {
         (view as? NSTextField).map { [$0] } ?? view.subviews.flatMap(fields)
     }
-    func boundaries(_ view: NSView) -> [EditingBoundaryView] {
-        (view as? EditingBoundaryView).map { [$0] } ?? view.subviews.flatMap(boundaries)
-    }
     func check(_ good: Bool, _ message: String) throws {
         guard good else { throw AppError.message(message) }
         print("PASS \(message)")
@@ -45,19 +42,15 @@ func generalSettingsFocusChecks() async throws {
             throw AppError.message("General settings sheet did not open")
         }
         let inputs = fields(content).filter(\.isEditable)
-        try check(inputs.count == 4 && inputs.allSatisfy { $0.currentEditor() == nil },
+        try check(inputs.count == 2 && inputs.allSatisfy { $0.currentEditor() == nil },
                   "settings opening \(opening) leaves every path unselected")
         try check(inputs.allSatisfy { content.bounds.contains($0.convert($0.bounds, to: content)) },
-                  "default compact settings sheet shows all four paths without scrolling")
-        let runtimeField = inputs.first { $0.stringValue == settings.promptEnhancement.runtimeDirectory }!
-        let runtimeFrame = runtimeField.convert(runtimeField.bounds, to: content)
-        let runtimeBoundary = boundaries(content).first {
-            $0.convert($0.bounds, to: content).contains(NSPoint(x: runtimeFrame.midX, y: runtimeFrame.midY))
-        }!
-        runtimeBoundary.requestInputFocus(opening)
+                  "default compact settings sheet shows both editable paths without scrolling")
+        let pythonField = inputs.first { $0.stringValue == settings.python }!
+        sheet.makeFirstResponder(pythonField)
         try await Task.sleep(for: .milliseconds(150))
-        try check(runtimeField.currentEditor() != nil && inputs.filter { $0 !== runtimeField }.allSatisfy { $0.currentEditor() == nil },
-                  "missing-setting focus request selects only the fourth path")
+        try check(pythonField.currentEditor() != nil && inputs.filter { $0 !== pythonField }.allSatisfy { $0.currentEditor() == nil },
+                  "Python path accepts explicit focus independently")
         let workspaceField = inputs.first { $0.stringValue == settings.workingDirectory }!
         sheet.makeFirstResponder(workspaceField)
         try await Task.sleep(for: .milliseconds(100))
@@ -78,8 +71,7 @@ func generalSettingsFocusChecks() async throws {
         try await Task.sleep(for: .milliseconds(450))
     }
 
-    // Saving dismisses the real sheet before a delayed dependency probe finishes.
-    // Its onDisappear must not cancel that probe as if the user clicked Close.
+    // Save keeps the sheet open until the dependency probe succeeds.
     let python = root.appendingPathComponent("fixture-python")
     var versions: [String: Any] = ["python": "3.11.17", "architecture": "arm64", "mps": true, "detail": "MPS 可用"]
     for dependency in PyTorchRequirements.dependencies { versions[dependency.name] = dependency.minimum ?? "0.0.1.dev1" }
@@ -89,14 +81,15 @@ func generalSettingsFocusChecks() async throws {
     var updated = settings; updated.python = python.path
     store.showSettings = true
     try await Task.sleep(for: .milliseconds(700))
-    try await store.applyGeneralSettings(updated)
-    try check(!store.showSettings && !store.showStartupSettings && store.isChecking,
-              "successful save dismisses settings and starts the background dependency check")
+    let save = Task { try await store.applyGeneralSettings(updated) }
+    for _ in 0..<100 where !store.isChecking { try await Task.sleep(for: .milliseconds(10)) }
+    try check(store.showSettings && store.isChecking, "settings stays open during verification")
+    try await save.value
     for _ in 0..<300 where store.isChecking || window.attachedSheet != nil {
         try await Task.sleep(for: .milliseconds(20))
     }
     try check(window.attachedSheet == nil && store.environmentReady && store.setupTask == nil,
-              "dependency check survives the settings sheet disappearing after save")
+              "successful verification dismisses the settings sheet")
 
     store.showSettings = true
     try await Task.sleep(for: .milliseconds(700))

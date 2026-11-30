@@ -7,6 +7,15 @@ enum GenerationModel: String, CaseIterable, Identifiable {
     case qwenImage21Turbo, qwenImage21TurboInt8
 
     var id: String { rawValue }
+
+    var isSupported: Bool {
+        if self == .qwenImage21Turbo { return true }
+        if #available(macOS 26.4, *) { return true }
+        return false
+    }
+
+    static let int8Requirement = "INT8 requires macOS 26.4 or later."
+
     var title: String {
         switch self {
         case .qwenImage21Turbo: return QwenImage21Turbo.title
@@ -385,6 +394,7 @@ final class AppStore: ObservableObject {
 
     func selectModel(_ model: GenerationModel) {
         guard !busy else { return }
+        guard model.isSupported else { errorMessage = GenerationModel.int8Requirement; return }
         selectedModel = model
         showInspector = true
         modelPreparationExpanded = true
@@ -396,6 +406,8 @@ final class AppStore: ObservableObject {
     func reuse(_ generation: Generation) {
         guard !isImportingImages else { return }
         selectedID = generation.id
+        selectedModel = GenerationModel.allCases.first { $0.title == generation.request.modelName }
+        refreshModelResources()
         clearInputImages()
         inputImages = generation.request.inputImages
         prompt = generation.request.prompt
@@ -702,7 +714,8 @@ final class AppStore: ObservableObject {
 
     func generate() {
         guard !busy, !isComposingPrompt else { return }
-        guard selectedModel != nil else { errorMessage = L10n.english("Choose a model first."); return }
+        guard let selectedModel else { errorMessage = L10n.english("Choose a model first."); return }
+        guard selectedModel.isSupported else { errorMessage = GenerationModel.int8Requirement; return }
         guard !needsGeneralSetup else { showSettings = true; return }
         guard environmentReady else { showSettings = true; return }
         do {
@@ -727,7 +740,7 @@ final class AppStore: ObservableObject {
             var request = try InferenceRequest(settings: runSettings, prompt: prompt, width: width, height: height,
                                                seed: seed, output: directory.appendingPathComponent("image.png").path,
                                                inputImages: inputImages, resolution: generationSize.automaticResolution)
-            request.modelName = selectedModel?.title ?? QwenImage21Turbo.title
+            request.modelName = selectedModel.title
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             request.config = try selectedModel == .qwenImage21TurboInt8
                 ? QwenImage21TurboInt8.writeConfig(in: directory)

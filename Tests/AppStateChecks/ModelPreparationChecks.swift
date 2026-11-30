@@ -25,9 +25,12 @@ func unifiedModelPreparationChecks() async throws {
     settings.workingDirectory = layout.root.path; settings.python = "/usr/bin/false"
     settings.repository = root.appendingPathComponent("source").path
     settings.config = "/missing/source/config.json"
-    settings.promptEnhancement.runtimeDirectory = try runtimeFixture(in: root)
     try file(URL(fileURLWithPath: settings.repository + "/lightx2v/infer.py"))
     try layout.prepare()
+    BundledInferenceResources.configure(&settings)
+    let runtime = URL(fileURLWithPath: settings.promptEnhancement.runtimeDirectory)
+    try fm.createDirectory(at: runtime.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try fm.copyItem(at: URL(fileURLWithPath: try runtimeFixture(in: root)), to: runtime)
     try JSONFile.write(WorkspaceData(settings: settings, hasCompletedGeneralSetup: true), to: layout.state)
     try JSONFile.write(WorkspaceLocation(workingDirectory: layout.root.path), to: support.appendingPathComponent("workspace_location.json"))
     let store = AppStore(); store.selectModel(.qwenImage21Turbo)
@@ -135,7 +138,8 @@ func unifiedModelPreparationChecks() async throws {
     defer { window.contentView = nil }
     func settle() async throws -> CGFloat { host.layoutSubtreeIfNeeded(); try await Task.sleep(for: .milliseconds(80)); host.layoutSubtreeIfNeeded(); return host.fittingSize.height }
     let height = try await settle()
-    try check(height <= 410, "three model cards no longer reserve separate status rows")
+    // The source picker and its label occupy a section above the three cards.
+    try check(height <= 470, "download source and three compact model cards fit in 470 points (actual \(height))")
     for scenario in ["ready", "preparing", "download", "large-rate", "checking", "failed", "off"] {
         if scenario == "preparing" { store.activeModelDownload = .t2i; store.isPreparingResources = true; store.modelDownloadProgress[.t2i] = ModelDownloadProgress() }
         if scenario == "download" || scenario == "large-rate" || scenario == "checking" {
