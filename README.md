@@ -6,7 +6,7 @@ A native macOS app for local image generation with [Qwen-Image-2.1-Turbo](https:
 
 | Channel | Apple Silicon · macOS 14+ | Commit | Date (UTC+8) |
 | --- | --- | --- | --- |
-| Latest | [Download Latest APP](https://github.com/ModelTC/LightX2V-Mac-App/releases/download/latest/LightX2V-APP-macOS-arm64.dmg) | [`c77b292`](https://github.com/ModelTC/LightX2V-Mac-App/commit/c77b29237255454d034247532236d531bb8f3c75) | 2026-11-30 16:37 |
+| Latest | [Download Latest APP](https://github.com/ModelTC/LightX2V-Mac-App/releases/download/latest/LightX2V-APP-macOS-arm64.dmg) | [`abb19ce`](https://github.com/ModelTC/LightX2V-Mac-App/commit/abb19ce7bc10e315c06a05185d04790d13b02171) | 2026-11-30 17:28 |
 | Stable | [⬇️ Download Stable APP](https://github.com/ModelTC/LightX2V-Mac-App/releases/download/stable/LightX2V-APP-macOS-arm64.dmg) · **⭐ Recommended** | [`8d6f18d`](https://github.com/ModelTC/LightX2V-Mac-App/commit/8d6f18d87549c50649940354d78d492f4cb99119) | 2026-11-30 14:50 |
 
 The app bundles LightX2V source and llama.cpp. Model weights and a compatible Python environment are prepared separately in the app.
