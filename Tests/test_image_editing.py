@@ -22,12 +22,12 @@ class ImageArgumentsTests(unittest.TestCase):
         self.request['inputImages'] = result
         return result
 
-    def test_order_and_comma_workspace_preserve_one_cli_argument(self):
+    def test_each_reference_is_a_separate_argument_in_selection_order(self):
         self.request['output'] = str(self.root / 'job, 中文 spaces/image.png')
         self.references()
         args = bridge.arguments(self.request, self.config)
         self.assertEqual(args[args.index('--task') + 1], 'i2i')
-        self.assertEqual(args[args.index('--image_path') + 1], 'inputs/reference-1.png,inputs/reference-2.png')
+        self.assertEqual(args[args.index('--image_path') + 1:], ['inputs/reference-1.png', 'inputs/reference-2.png'])
         self.assertEqual(args[2:4], ['-m', 'lightx2v.infer'])
         self.assertEqual(args[args.index('--model_cls') + 1], 'qwen_image_21')
         self.request['inputImages'] = []
@@ -59,4 +59,4 @@ class ImageArgumentsTests(unittest.TestCase):
             self.assertNotIn('--size', args)
             self.assertNotIn('--aspect_ratio', args)
             self.assertEqual(args[args.index('--resolution') + 1], str(resolution))
-            self.assertEqual(args[args.index('--image_path') + 1], 'inputs/reference-1.png,inputs/reference-2.png,inputs/reference-3.png')
+            self.assertEqual(args[args.index('--image_path') + 1:], ['inputs/reference-1.png', 'inputs/reference-2.png', 'inputs/reference-3.png'])

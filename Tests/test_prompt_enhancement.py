@@ -97,7 +97,8 @@ import argparse, json, math
 from pathlib import Path
 from PIL import Image
 p=argparse.ArgumentParser()
-for key in ('model_cls','task','model_path','config_json','prompt','seed','save_result_path','image_path','aspect_ratio'): p.add_argument('--'+key)
+for key in ('model_cls','task','model_path','config_json','prompt','seed','save_result_path','aspect_ratio'): p.add_argument('--'+key)
+p.add_argument('--image_path', nargs='+')
 p.add_argument('--size',nargs=2,type=int); p.add_argument('--resolution',type=int)
 a=p.parse_args(); out=Path(a.save_result_path)
 (out.parent/'received.json').write_text(json.dumps(vars(a)))
@@ -221,6 +222,7 @@ class EnhancementPipelineTests(unittest.TestCase):
         received = json.loads((self.root/'run/received.json').read_text())
         self.assertEqual(received['aspect_ratio'], '4:3')
         self.assertEqual(received['task'], 'i2i')
+        self.assertEqual(received['image_path'], paths)
 
     def test_selected_fixed_dimensions_override_enhancer_ratio(self):
         self.request.pop('resolution'); self.request.update(width=512,height=256)

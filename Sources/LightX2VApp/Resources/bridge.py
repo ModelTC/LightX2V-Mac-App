@@ -138,8 +138,6 @@ def arguments(request, config_path):
         if not isinstance(image, dict) or not isinstance(image.get("path"), str):
             raise ValueError("Invalid input image record")
         path = Path(image["path"])
-        # Relative safe snapshot names avoid CLI comma splitting even when the
-        # user's workspace itself contains commas, Unicode or spaces.
         if not path.is_absolute() or path.parent != Path(output).parent / "inputs" or "," in path.name:
             raise ValueError("Input images must be stored in the current task inputs directory")
         from PIL import Image
@@ -153,7 +151,7 @@ def arguments(request, config_path):
             "--prompt", prompt, *size_args,
             "--seed", str(seed), "--save_result_path", output]
     if paths:
-        cmd += ["--image_path", ",".join(paths)]
+        cmd += ["--image_path", *paths]
     return cmd
 
 
