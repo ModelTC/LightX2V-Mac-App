@@ -13,6 +13,8 @@ struct EnvironmentSearchView: View {
     var managedInstallIssue: String? = nil
     var installSource: Binding<EnvironmentInstallSource> = .constant(.pypi)
     let onSelect: (PythonEnvironment) -> Void
+    let onRepair: (PythonEnvironment) -> Void
+    let repairing: String?
     let onSearch: () -> Void
     let onStop: () -> Void
     let onInstructions: () -> Void
@@ -39,7 +41,22 @@ struct EnvironmentSearchView: View {
                 .background(Palette.surfaceSubtle, in: RoundedRectangle(cornerRadius: 10))
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    installationChoices
+                    ForEach(environments.filter { !$0.repairablePackages.isEmpty }) { environment in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(environment.name).font(.headline)
+                                Text(environment.executable).font(.caption).textSelection(.enabled)
+                                Text(environment.repairablePackages.joined(separator: ", ")).font(.caption)
+                            }
+                            Spacer()
+                            Button(L10n.text("Install missing dependencies")) { onRepair(environment) }
+                                .disabled(searching || repairing != nil)
+                        }.padding(12).background(Palette.surfaceSubtle, in: RoundedRectangle(cornerRadius: 10))
+                    }
+                    installationChoices.disabled(repairing != nil)
+                    if let repairing {
+                        HStack { ProgressView().controlSize(.small); Text(repairing).lineLimit(2) }
+                    }
                     Text(L10n.render(managedInstallIssue ?? ""))
                         .font(.system(size: 10)).foregroundStyle(Palette.muted)
                         .lineLimit(2).frame(height: 28, alignment: .topLeading)
@@ -49,14 +66,14 @@ struct EnvironmentSearchView: View {
                             .font(.system(size: 11)).foregroundStyle(Palette.muted)
                             .frame(maxWidth: .infinity).padding(.vertical, 16)
                     }
-                    if !environments.isEmpty {
+                    if environments.contains(where: { $0.repairablePackages.isEmpty }) {
                         if compatibleCount == 0 {
                             Text(L10n.text("Detected environments")).font(.system(size: 10, weight: .medium)).foregroundStyle(Palette.muted)
                         }
-                        ForEach(environments) { environment in
+                        ForEach(environments.filter { $0.repairablePackages.isEmpty }) { environment in
                             Button { onSelect(environment) } label: { EnvironmentResultRow(environment: environment) }
                                 .buttonStyle(HoverButtonStyle(radius: 10, border: true, dimsWhenDisabled: false))
-                                .disabled(!environment.isCompatible).help(L10n.render(environment.compatibilityDetail))
+                                .disabled(!environment.isCompatible || repairing != nil).help(L10n.render(environment.compatibilityDetail))
                         }
                     }
                 }.padding(.trailing, 2).subtleScrollbars()
@@ -66,7 +83,8 @@ struct EnvironmentSearchView: View {
                 .lineLimit(2).frame(height: 30, alignment: .topLeading)
                 .help(L10n.render(error ?? "")).textSelection(.enabled)
             HStack {
-                if searching { Button(L10n.text("Stop search"), action: onStop) }
+                if repairing != nil { Button(L10n.text("Cancel"), action: onStop) }
+                else if searching { Button(L10n.text("Stop search"), action: onStop) }
                 else { Button { onSearch() } label: { Label(L10n.text("Search local environments"), systemImage: "magnifyingglass") } }
                 Spacer()
                 Button(L10n.text("Close"), action: onClose).keyboardShortcut(.cancelAction)

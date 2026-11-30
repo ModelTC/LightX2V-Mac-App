@@ -443,3 +443,5 @@
 "Generated images, history, program files, managed Python environments, caches and logs." = "Imagens geradas, histórico, programas, ambientes Python geridos, caches e registos.";
 "The app, preferences, workspace location records and application caches." = "Aplicação, preferências, localizações das pastas de trabalho e caches da aplicação.";
 "Includes configured external folders." = "Inclui pastas externas configuradas.";
+
+"Install missing dependencies" = "Instalar dependências ausentes";

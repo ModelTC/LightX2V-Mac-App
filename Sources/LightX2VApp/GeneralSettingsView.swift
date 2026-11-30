@@ -11,6 +11,7 @@ struct SettingsView: View {
     @State private var setupProgress = GeneralSetupProgress()
     @State private var saveError: String?
     @State private var showEnvironments = false
+    @State private var repairing: String?
     @State private var searching = false
     @State private var environments: [PythonEnvironment] = []
     @State private var checkedCount = 0
@@ -84,9 +85,9 @@ struct SettingsView: View {
             // Resource transfers belong to this page. The post-save dependency
             // check belongs to the workspace and must survive its dismissal.
             .onDisappear {
-                if installing || searching { store.setupTask?.cancel() }
+                if installing || repairing != nil || searching { store.setupTask?.cancel() }
             }
-            .sheet(isPresented: $showEnvironments, onDismiss: { if searching { store.setupTask?.cancel() } }) {
+            .sheet(isPresented: $showEnvironments, onDismiss: { if repairing != nil || searching { store.setupTask?.cancel() } }) {
                 environmentPicker
             }
             .sheet(item: $maintenanceSection) { section in
@@ -238,7 +239,7 @@ struct SettingsView: View {
                                   guard environment.isCompatible else { return }
                                   settings.python = environment.executable
                                   updateGuide(); store.setupTask?.cancel(); showEnvironments = false
-                              }, onSearch: startSearch, onStop: { store.setupTask?.cancel() },
+                              }, onRepair: repair, repairing: repairing, onSearch: startSearch, onStop: { store.setupTask?.cancel() },
                               onInstructions: { showInstallInstructions = true }, onInstall: startInstall,
                               onClose: { store.setupTask?.cancel(); showEnvironments = false })
             .sheet(isPresented: $showInstallInstructions) {
@@ -285,6 +286,30 @@ struct SettingsView: View {
     private var bundledRequirements: URL? {
         Bundle.main.url(forResource: "requirements", withExtension: "txt")
             ?? Bundle.module.url(forResource: "requirements", withExtension: "txt")
+    }
+
+    private func repair(_ environment: PythonEnvironment) {
+        guard !store.busy, let bundledRequirements else { return }
+        repairing = environment.name + " · " + environment.repairablePackages.joined(separator: ", ")
+        searchError = nil
+        store.isPreparingResources = true
+        let workspace = layout, source = installSource
+        store.setupTask = Task {
+            defer { repairing = nil; store.finishSetupTask() }
+            do {
+                let checked = try await PyTorchEnvironmentInstaller.repair(environment.executable, workspace: workspace,
+                                                                          requirements: bundledRequirements, source: source)
+                try Task.checkCancellation()
+                if let index = environments.firstIndex(where: { $0.id == checked.id }) { environments[index] = checked }
+                if checked.isCompatible {
+                    settings.python = checked.executable
+                    updateGuide()
+                    showEnvironments = false
+                } else { searchError = checked.compatibilityDetail }
+            } catch {
+                if !Task.isCancelled { searchError = error.localizedDescription }
+            }
+        }
     }
 
     private func startInstall() {

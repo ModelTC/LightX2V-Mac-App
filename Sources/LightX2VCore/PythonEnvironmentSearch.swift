@@ -75,6 +75,20 @@ public struct PythonEnvironment: Identifiable, Codable, Equatable {
             return PyTorchRequirements.meetsMinimum(current, minimum) ? nil : L10n.english("%@ %@; requires ≥ %@", [String(describing: dependency.name), String(describing: current), String(describing: minimum)])
         }
     }
+    public var repairablePackages: [String] {
+        guard architecture == "arm64", mpsAvailable else { return [] }
+        var missing: [String] = []
+        for dependency in PyTorchRequirements.dependencies {
+            let current = version(of: dependency.name)
+            if current.isEmpty {
+                guard dependency.name != "torch" else { return [] }
+                missing.append(dependency.name)
+            } else if let minimum = dependency.minimum, !PyTorchRequirements.meetsMinimum(current, minimum) {
+                return []
+            }
+        }
+        return missing
+    }
     public var isCompatible: Bool { mpsAvailable && architecture == "arm64" && versionIssues.isEmpty }
     public var compatibilityDetail: String {
         if isCompatible { return L10n.english("Dependencies meet requirements · MPS available") }
@@ -226,7 +240,11 @@ print("LIGHTX2V_ENV:" + json.dumps(result, ensure_ascii=False))
                 }
                 for try await value in group {
                     results.append(value)
-                    results.sort { lhs, rhs in lhs.isCompatible != rhs.isCompatible ? lhs.isCompatible : lhs.executable < rhs.executable }
+                    results.sort { lhs, rhs in
+                        if lhs.isCompatible != rhs.isCompatible { return lhs.isCompatible }
+                        if lhs.repairablePackages.isEmpty != rhs.repairablePackages.isEmpty { return rhs.repairablePackages.isEmpty }
+                        return lhs.executable < rhs.executable
+                    }
                     progress(results, results.count, paths.count)
                 }
             }

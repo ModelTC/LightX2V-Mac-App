@@ -443,3 +443,5 @@
 "Generated images, history, program files, managed Python environments, caches and logs." = "生成图片、历史记录、程序文件、托管 Python 环境、缓存与日志。";
 "The app, preferences, workspace location records and application caches." = "APP 本体、偏好设置、工作目录位置记录及应用缓存。";
 "Includes configured external folders." = "包含已配置的外部文件夹。";
+
+"Install missing dependencies" = "补装缺失依赖";

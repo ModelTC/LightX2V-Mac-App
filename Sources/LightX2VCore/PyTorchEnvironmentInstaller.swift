@@ -50,6 +50,27 @@ public enum PyTorchEnvironmentInstaller {
         return L10n.english("Miniconda requires a workspace path without spaces. Choose another directory or install manually.")
     }
 
+    public static func repair(_ executable: String, workspace: WorkspaceLayout, requirements: URL,
+                              source: EnvironmentInstallSource) async throws -> PythonEnvironment {
+        let current = try await PythonEnvironmentSearch.probe(executable, workspace: workspace)
+        if current.isCompatible { return current }
+        let missing = current.repairablePackages
+        guard !missing.isEmpty else { throw AppError.message(current.compatibilityDetail) }
+        let pins = try String(contentsOf: requirements, encoding: .utf8).components(separatedBy: .newlines)
+        let packages = try missing.map { name in
+            let prefix = name.lowercased().replacingOccurrences(of: "_", with: "-") + "=="
+            guard let pin = pins.first(where: { $0.lowercased().replacingOccurrences(of: "_", with: "-").hasPrefix(prefix) }) else {
+                throw AppError.message("Missing dependency pin: " + name)
+            }
+            return pin
+        }
+        let stack = ["torch", "torchvision", "torchaudio"].filter { !current.version(of: $0).isEmpty }.map { $0 + "==" + current.version(of: $0) }
+        let result = try await SetupCommand.run(executable, arguments: ["-I", "-m", "pip", "--isolated", "install",
+            "--only-binary=:all:", "--index-url", source.pipIndex] + packages + stack, workspace: workspace, timeout: 900)
+        guard result.status == 0 else { throw AppError.message(String(result.output.suffix(2000))) }
+        return try await PythonEnvironmentSearch.probe(executable, workspace: workspace)
+    }
+
     public static func prepareRequirements(_ source: URL, workspace: WorkspaceLayout) throws -> URL {
         try workspace.prepare()
         let data = try Data(contentsOf: source)

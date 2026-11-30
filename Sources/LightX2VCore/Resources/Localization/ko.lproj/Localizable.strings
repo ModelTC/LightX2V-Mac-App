@@ -443,3 +443,5 @@
 "Generated images, history, program files, managed Python environments, caches and logs." = "생성 이미지, 기록, 프로그램 파일, 관리되는 Python 환경, 캐시 및 로그.";
 "The app, preferences, workspace location records and application caches." = "앱, 환경설정, 작업 폴더 위치 기록 및 앱 캐시.";
 "Includes configured external folders." = "설정된 외부 폴더를 포함합니다.";
+
+"Install missing dependencies" = "누락된 종속성 설치";

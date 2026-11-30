@@ -42,7 +42,7 @@ func environmentPresentationChecks() async throws {
     }
     func search(_ values: [PythonEnvironment], searching: Bool = false) -> EnvironmentSearchView {
         EnvironmentSearchView(environments: values, searching: searching, cancelled: false, checked: values.count, total: 4,
-                              error: nil, onSelect: { _ in }, onSearch: {}, onStop: {}, onInstructions: {}, onInstall: {}, onClose: {})
+                              error: nil, onSelect: { _ in }, onRepair: { _ in }, repairing: nil, onSearch: {}, onStop: {}, onInstructions: {}, onInstall: {}, onClose: {})
     }
     try await render("searching", search([], searching: true))
     try await render("no-matching-environment", search([old]))
@@ -58,7 +58,7 @@ func environmentPresentationChecks() async throws {
     var instructionsOpened = false
     let sourceBinding = Binding(get: { selectedSource }, set: { selectedSource = $0 })
     let interactive = EnvironmentSearchView(environments: [ready], searching: false, cancelled: false, checked: 1, total: 1,
-        error: nil, installSource: sourceBinding, onSelect: { _ in }, onSearch: {}, onStop: {}, onInstructions: { instructionsOpened = true },
+        error: nil, installSource: sourceBinding, onSelect: { _ in }, onRepair: { _ in }, repairing: nil, onSearch: {}, onStop: {}, onInstructions: { instructionsOpened = true },
         onInstall: { installedSource = selectedSource }, onClose: {})
     let hosting = NSHostingView(rootView: interactive.environment(\.colorScheme, .light))
     window.contentView = hosting; window.setContentSize(hosting.fittingSize)
@@ -128,7 +128,7 @@ func environmentPresentationChecks() async throws {
         let issueSize = try await render("issue-" + code, EnvironmentSearchView(
             environments: [ready], searching: false, cancelled: true, checked: 1, total: 1,
             error: "Search stopped", managedInstallIssue: "Use a writable workspace to install the environment.",
-            onSelect: { _ in }, onSearch: {}, onStop: {}, onInstructions: {}, onInstall: {}, onClose: {}))
+            onSelect: { _ in }, onRepair: { _ in }, repairing: nil, onSearch: {}, onStop: {}, onInstructions: {}, onInstall: {}, onClose: {}))
         guard idleSize == searchSize, idleSize == issueSize else {
             throw AppError.message("Search status changed sheet size in " + code)
         }

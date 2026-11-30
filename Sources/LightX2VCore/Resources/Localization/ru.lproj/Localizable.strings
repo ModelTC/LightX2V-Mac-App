@@ -443,3 +443,5 @@
 "Generated images, history, program files, managed Python environments, caches and logs." = "Созданные изображения, история, программы, управляемые среды Python, кэш и журналы.";
 "The app, preferences, workspace location records and application caches." = "Приложение, настройки, записи расположения рабочих папок и кэш приложения.";
 "Includes configured external folders." = "Включает настроенные внешние папки.";
+
+"Install missing dependencies" = "Установить недостающие зависимости";
