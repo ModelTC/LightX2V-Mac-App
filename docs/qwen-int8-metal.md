@@ -1,11 +1,11 @@
 # Qwen Image 2.1 Turbo INT8 Metal
 
-The App bundles upstream LightX2V release `0.6.1`, resolving to commit
-`43c6a11bb65b7357f06e9603fa92249bc16b484e`. Its pruned source archive includes
+The App bundles upstream LightX2V commit
+`acc30da4434bdbf6f3fc825a6ad68d53382d7c70`. Its pruned source archive includes
 the Apple INT8 kernel Python package. The bridge adds it to `PYTHONPATH`
 for INT8 inference. The source package excludes `lightx2v_rl`. Setup extracts
 the bundled source into the workspace. If the source archive is absent, the app
-downloads the official `0.6.1` archive. Startup also repairs missing source files
+downloads the archive for that commit. Startup also repairs missing source files
 in managed installations.
 
 Download the complete `lightx2v/Qwen-Image-2.1-Turbo-INT8` model. No

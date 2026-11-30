@@ -45,8 +45,8 @@ with tempfile.TemporaryDirectory(prefix='lightx2v-packaged-startup-') as folder:
                     'generations': [], 'creationSettings': {}, 'hasCompletedGeneralSetup': True,
                 }))
         original_workspace = (workspace / 'workspace.json').read_bytes() if old_schema else None
-        installed = workspace / 'runtimes/bundled-LightX2V-0.6.1-minimal-v2-llama-b11583'
-        source = installed / 'LightX2V-0.6.1'
+        installed = workspace / 'runtimes/bundled-LightX2V-acc30da4434bdbf6f3fc825a6ad68d53382d7c70-minimal-v2-llama-b11583'
+        source = installed / 'LightX2V-acc30da4434bdbf6f3fc825a6ad68d53382d7c70'
         previous_files = {}
         if old_runtimes:
             for version in ['0.6.0', '19c19614', '0.6.1']:
@@ -90,7 +90,7 @@ with tempfile.TemporaryDirectory(prefix='lightx2v-packaged-startup-') as folder:
                     assert (installed / 'llama-b11583/llama-completion').is_file()
                     assert all(path.read_bytes() == value for path, value in previous_files.items()), 'Packaged APP changed preserved runtime files'
                     if incomplete_source:
-                        backups = list(installed.glob('LightX2V-0.6.1-before-repair-*'))
+                        backups = list(installed.glob('LightX2V-acc30da4434bdbf6f3fc825a6ad68d53382d7c70-before-repair-*'))
                         assert len(backups) == 1 and (backups[0] / 'source-sentinel').read_bytes() == b'preserve source contents', 'Source repair discarded original source contents'
                 time.sleep(3)
                 assert process.poll() is None, log.read_text(errors='replace')
@@ -124,7 +124,7 @@ with tempfile.TemporaryDirectory(prefix='lightx2v-packaged-startup-') as folder:
 
     missing_source = root / 'missing-source.app'
     shutil.copytree(app, missing_source, symlinks=True)
-    (missing_source / 'Contents/Resources/Bundled/LightX2V-0.6.1-minimal.tar.gz').unlink()
+    (missing_source / 'Contents/Resources/Bundled/LightX2V-acc30da4434bdbf6f3fc825a6ad68d53382d7c70-minimal.tar.gz').unlink()
     subprocess.run(['codesign', '--force', '--deep', '--sign', '-', str(missing_source)], check=True)
     launch(missing_source, 'download-missing-source', timeout=180)
     launch(app, 'repair-incomplete-source', incomplete_source=True, timeout=180)

@@ -13,7 +13,7 @@ extension SetupChecks {
         let fm = FileManager.default
         guard let archivePath = ProcessInfo.processInfo.environment["LIGHTX2V_TEST_SOURCE_ARCHIVE"],
               fm.isReadableFile(atPath: archivePath) else {
-            throw Failure(message: "Set LIGHTX2V_TEST_SOURCE_ARCHIVE to the original pinned LightX2V 0.6.1 tar.gz before running SetupChecks. The fixture is served locally and must match Bundled/manifest.json.")
+            throw Failure(message: "Set LIGHTX2V_TEST_SOURCE_ARCHIVE to the original pinned LightX2V commit tar.gz before running SetupChecks. The fixture is served locally and must match Bundled/manifest.json.")
         }
         let serverWorkspace = WorkspaceLayout(root.appendingPathComponent("source-server").path)
         try serverWorkspace.prepare()

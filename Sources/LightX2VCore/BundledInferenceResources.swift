@@ -2,7 +2,7 @@ import Foundation
 
 /// Versioned inference resources with automatic source download and repair.
 public enum BundledInferenceResources {
-    public static let sourceRevision = "0.6.1"
+    public static let sourceRevision = "acc30da4434bdbf6f3fc825a6ad68d53382d7c70"
     public static let sourceRoot = "LightX2V-" + sourceRevision
     public static let sourceArchive = "LightX2V-\(sourceRevision)-minimal.tar.gz"
     public static let runtimeArchive = "llama-b11583-bin-macos-arm64.tar.gz"
@@ -47,14 +47,14 @@ public enum BundledInferenceResources {
         func validDigest(_ value: String) -> Bool { value.count == 64 && value.allSatisfy { "0123456789abcdef".contains($0) } }
         guard Set(archives.keys) == Set([sourceArchive, runtimeArchive]), let source = archives[sourceArchive],
               source.archiveRoot == sourceRoot,
-              source.url.absoluteString == "https://github.com/ModelTC/LightX2V/archive/refs/tags/\(sourceRevision).tar.gz",
+              source.url.absoluteString == "https://github.com/ModelTC/LightX2V/archive/\(sourceRevision).tar.gz",
               let prune = source.prune, !prune.isEmpty, Set(prune).count == prune.count,
               prune.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." && !$0.contains("/") && !$0.contains("\\") }),
               source.bundleSHA256 != nil,
               archives.allSatisfy({ name, archive in
                   name == URL(fileURLWithPath: name).lastPathComponent && name.hasSuffix(".tar.gz") &&
                   archive.url.scheme == "https" && validDigest(archive.sha256) && validDigest(archive.installedArchiveSHA256)
-              }) else { throw AppError.message("Bundled inference manifest does not match the pinned LightX2V release.") }
+              }) else { throw AppError.message("Bundled inference manifest does not match the pinned LightX2V commit.") }
         return archives
     }
 

@@ -12,7 +12,8 @@ func bundledResourceChecks() async throws {
     let previousDirectories = [
         "bundled-LightX2V-0.6.0-minimal-v1-llama-b11583",
         "bundled-LightX2V-19c19614-minimal-v1-llama-b11583",
-        "bundled-LightX2V-0.6.1-minimal-v1-llama-b11583"
+        "bundled-LightX2V-0.6.1-minimal-v1-llama-b11583",
+        "bundled-LightX2V-0.6.1-minimal-v2-llama-b11583"
     ].map { workspace.runtimes.appendingPathComponent($0) }
     for directory in previousDirectories {
         try fm.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -23,9 +24,9 @@ func bundledResourceChecks() async throws {
     try expect(settings.hasGeneralPaths, "source and llama paths must no longer be required settings")
     try expect(GeneralSetupStep.allCases == [.workspace, .python], "general settings must contain only the two user paths")
     BundledInferenceResources.configure(&settings)
-    let expectedRoot = workspace.runtimes.appendingPathComponent("bundled-LightX2V-0.6.1-minimal-v2-llama-b11583")
-    try expect(BundledInferenceResources.sourceRevision == "0.6.1", "bundled source must use the 0.6.1 release")
-    try expect(settings.repository == expectedRoot.appendingPathComponent("LightX2V-0.6.1").path, "source must use the 0.6.1 installation")
+    let expectedRoot = workspace.runtimes.appendingPathComponent("bundled-LightX2V-acc30da4434bdbf6f3fc825a6ad68d53382d7c70-minimal-v2-llama-b11583")
+    try expect(BundledInferenceResources.sourceRevision == "acc30da4434bdbf6f3fc825a6ad68d53382d7c70", "bundled source must use the pinned upstream commit")
+    try expect(settings.repository == expectedRoot.appendingPathComponent("LightX2V-acc30da4434bdbf6f3fc825a6ad68d53382d7c70").path, "source must use the commit-specific installation")
     for directory in previousDirectories {
         var previousSettings = settings
         previousSettings.repository = directory.appendingPathComponent("old-source").path
@@ -83,5 +84,5 @@ func bundledResourceChecks() async throws {
     var rejected = false
     do { try await BundledInferenceResources.prepare(in: collision) } catch { rejected = true }
     try expect(rejected && fm.fileExists(atPath: protected.path), "unmanaged install collision was overwritten")
-    print("PASS offline 0.6.1 extraction with RL pruning, settings upgrade, previous runtime preservation, both b11583 CLIs, reuse and collision protection")
+    print("PASS offline commit archive extraction with RL pruning, settings upgrade, previous runtime preservation, both b11583 CLIs, reuse and collision protection")
 }

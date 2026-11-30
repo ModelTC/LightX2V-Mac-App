@@ -1,8 +1,8 @@
 {
-  "LightX2V-0.6.1-minimal.tar.gz": {
-    "url": "https://github.com/ModelTC/LightX2V/archive/refs/tags/0.6.1.tar.gz",
-    "sha256": "0621f4f7af6303fb66a52b700585156a73d7069ad8727cc8fa3891218345b059",
-    "archive_root": "LightX2V-0.6.1",
+  "LightX2V-acc30da4434bdbf6f3fc825a6ad68d53382d7c70-minimal.tar.gz": {
+    "url": "https://github.com/ModelTC/LightX2V/archive/acc30da4434bdbf6f3fc825a6ad68d53382d7c70.tar.gz",
+    "sha256": "9bb4906a81cfbb8edb0bde11b8f1fa1ef762f49f538985a24752841f2bf70e9f",
+    "archive_root": "LightX2V-acc30da4434bdbf6f3fc825a6ad68d53382d7c70",
     "prune": [
       "assert",
       "assets",
@@ -13,7 +13,7 @@
       "lightx2v_ros",
       "lightx2v_train"
     ],
-    "bundle_sha256": "7fd739858f33857c73e1c4ddf7cf6cad0097222e33ba04c1bdb30c51d3abf41d"
+    "bundle_sha256": "1fe958810e6b3fba6bd59e179e9fefe80eb054b2fbca501fd7f0b67eb2564c54"
   },
   "llama-b11583-bin-macos-arm64.tar.gz": {
     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b11583/llama-b11583-bin-macos-arm64.tar.gz",

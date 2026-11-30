@@ -11,7 +11,7 @@ public enum PyTorchRequirements {
                                       PythonDependency("torchaudio", "2.11.0"), PythonDependency("transformers", "5.19.0"),
                                       PythonDependency("diffusers", "0.41.0"),
                                       PythonDependency("loguru"), PythonDependency("imageio"), PythonDependency("imageio_ffmpeg"),
-                                      PythonDependency("safetensors"), PythonDependency("einops"), PythonDependency("gguf"),
+                                      PythonDependency("safetensors"), PythonDependency("einops"), PythonDependency("gguf"), PythonDependency("pillow-heif"),
                                       PythonDependency("opencv-python"), PythonDependency("prometheus_client"), PythonDependency("pydantic"),
                                       PythonDependency("huggingface_hub"), PythonDependency("modelscope")]
     public static var summary: String {
