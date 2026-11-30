@@ -23,7 +23,7 @@ struct ModelSelector: View {
             .background(store.selectedModel == nil ? Palette.accentSurface : Palette.surfaceSubtle,
                         in: RoundedRectangle(cornerRadius: 7))
             .overlay {
-                if store.selectedModel == nil { ModelSelectionRing() }
+                if store.selectedModel == nil { ModelSelectionRing().allowsHitTesting(false).accessibilityHidden(true) }
             }
             .overlay(RoundedRectangle(cornerRadius: 7)
                 .strokeBorder(focused ? Palette.borderStrong : .clear, lineWidth: 1))
@@ -158,17 +158,33 @@ private extension GenerationModel {
     var selectorTitle: String { QwenImage21Turbo.title + "·" + variantLabel }
 }
 
-/// A quiet breathing outline draws attention without changing layout or hit areas.
-private struct ModelSelectionRing: View {
+/// Animate the backing layer so the idle pulse never triggers workspace layout.
+private struct ModelSelectionRing: NSViewRepresentable {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var bright = false
 
-    var body: some View {
-        RoundedRectangle(cornerRadius: 7)
-            .strokeBorder(Palette.accent.opacity(reduceMotion ? 0.8 : bright ? 0.9 : 0.35), lineWidth: 1)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 1.5).repeatForever(autoreverses: true), value: bright)
-            .onAppear { bright = true }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        view.wantsLayer = true
+        view.layer?.cornerRadius = 7
+        view.layer?.borderWidth = 1
+        view.layer?.borderColor = NSColor(Palette.accent).cgColor
+        view.layer?.opacity = 0.8
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        guard let layer = view.layer else { return }
+        if reduceMotion {
+            layer.removeAnimation(forKey: "pulse")
+        } else if layer.animation(forKey: "pulse") == nil {
+            let pulse = CABasicAnimation(keyPath: "opacity")
+            pulse.fromValue = 0.35
+            pulse.toValue = 0.9
+            pulse.duration = 1.5
+            pulse.autoreverses = true
+            pulse.repeatCount = .infinity
+            pulse.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            layer.add(pulse, forKey: "pulse")
+        }
     }
 }
